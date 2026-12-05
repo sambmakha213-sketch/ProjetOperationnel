@@ -1,0 +1,175 @@
+
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gestion des commandes</title>
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+
+<body class="bg-light">
+
+<div class="container mt-5">
+
+    <a href="index.html" class="btn btn-secondary mb-4">
+        Retour à l'accueil
+    </a>
+
+    <h1 class="text-center mb-4">Gestion des commandes</h1>
+
+    <div class="card shadow p-4">
+
+        <form id="orderForm">
+
+            <!-- Sélection du client -->
+            <div class="mb-3">
+                <label for="clientId" class="form-label">Choisir un client</label>
+                <select class="form-select" id="clientId" required>
+                    <option value="">Sélectionner un client</option>
+                </select>
+            </div>
+
+            <h5 class="mb-3">Produit commandé</h5>
+
+            <!-- Sélection du produit -->
+            <div class="mb-3">
+                <label for="productId" class="form-label">Choisir un produit</label>
+                <select class="form-select" id="productId" required>
+                    <option value="">Sélectionner un produit</option>
+                </select>
+            </div>
+
+            <!-- Quantité -->
+            <div class="mb-3">
+                <label for="quantity" class="form-label">Quantité</label>
+                <input type="number" class="form-control" id="quantity"
+                       min="1" value="1" required>
+            </div>
+
+            <button type="submit" class="btn btn-primary">
+                Enregistrer la commande
+            </button>
+
+        </form>
+
+    </div>
+
+</div>
+
+<script>
+
+    const orderForm = document.getElementById("orderForm");
+    const clientSelect = document.getElementById("clientId");
+    const productSelect = document.getElementById("productId");
+
+    // Charger les clients
+    async function loadClients() {
+        try {
+            const response = await fetch("http://localhost:8080/api/v1/clients");
+
+            if (!response.ok) {
+                throw new Error("Erreur de chargement des clients");
+            }
+
+            const clients = await response.json();
+
+            clients.forEach(client => {
+                const option = document.createElement("option");
+
+                option.value = client.id;
+                option.textContent = client.firstname + " " + client.lastname;
+
+                clientSelect.appendChild(option);
+            });
+
+        } catch (error) {
+            console.error(error);
+            alert("Impossible de charger les clients.");
+        }
+    }
+
+    // Charger les produits
+    async function loadProducts() {
+        try {
+            const response = await fetch("http://localhost:8080/api/v1/products");
+
+            if (!response.ok) {
+                throw new Error("Erreur de chargement des produits");
+            }
+
+            const products = await response.json();
+
+            products.forEach(product => {
+                const option = document.createElement("option");
+
+                option.value = product.id;
+                option.textContent = product.name + " - " + product.price;
+
+                productSelect.appendChild(option);
+            });
+
+        } catch (error) {
+            console.error(error);
+            alert("Impossible de charger les produits.");
+        }
+    }
+
+    // Enregistrer une commande
+    orderForm.addEventListener("submit", async function(event) {
+
+        event.preventDefault();
+
+        const order = {
+            clientId: parseInt(clientSelect.value),
+            items: [
+                {
+                    productId: parseInt(productSelect.value),
+                    quantity: parseInt(document.getElementById("quantity").value)
+                }
+            ]
+        };
+
+        try {
+
+            const response = await fetch("http://localhost:8080/api/v1/orders", {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify(order)
+            });
+
+            const result = await response.json();
+
+            if (response.ok) {
+
+                alert("Commande enregistrée avec succès !");
+
+                orderForm.reset();
+
+            } else {
+
+                alert("Erreur lors de l'enregistrement de la commande.");
+
+                console.error(result);
+            }
+
+        } catch (error) {
+
+            alert("Impossible de contacter le serveur.");
+
+            console.error(error);
+        }
+
+    });
+
+    // Chargement automatique des listes
+    loadClients();
+    loadProducts();
+
+</script>
+
+</body>
+</html>
